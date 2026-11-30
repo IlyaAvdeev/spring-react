@@ -1,36 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 5 букв — словесная головоломка
 
-## Getting Started
+Современный Web UI для аналога игры «5 букв» (Wordle) на русском языке.
+Построен на **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS v4**
+и **Lucide React**. Игра полностью клиентская: словарь и проверка слов
+работают в браузере, отдельный backend не требуется.
 
-First, run the development server:
+## Возможности
+
+- Настройка новой игры: длина слова **от 4 до 8 букв** (по умолчанию 5)
+  и количество попыток **от 4 до 10** (по умолчанию 6).
+- Динамическая сетка `[попытки] × [длина слова]`; размер клеток
+  подстраивается под экран, поэтому на телефоне нет горизонтального скролла.
+- Анимации: pop при вводе буквы, 3D-flip с поочерёдной задержкой при
+  проверке слова, shake строки при невалидном вводе.
+- Цветовые статусы: `CORRECT` (зелёный), `PRESENT` (жёлтый), `ABSENT` (серый)
+  с корректной обработкой повторяющихся букв.
+- Экранная клавиатура ЙЦУКЕН и ввод с физической клавиатуры.
+  Латинская раскладка автоматически переводится в кириллицу
+  (`q → й`, `w → ц`, …), поэтому играть можно без переключения языка.
+- Клавиши подсвечиваются по наивысшему известному статусу буквы
+  (зелёная буква не становится жёлтой в следующих попытках).
+- Тосты «Недостаточно букв» и «Слово не найдено в словаре».
+- Модальное окно окончания игры со словом, статистикой партии,
+  кнопками «Сыграть ещё» и «Изменить настройки».
+- Переключатель светлой/тёмной темы с сохранением в `localStorage`
+  и без мигания при загрузке.
+- Адаптивность, доступные фокус-стили, `aria`-атрибуты и поддержка
+  `prefers-reduced-motion`.
+
+## Запуск
 
 ```bash
+cd frontend
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Production-сборка:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+> В конфигурации frontend включён `output: "standalone"`; в Docker
+> используется `node .next/standalone/server.js` (см. `Dockerfile-front`).
 
-To learn more about Next.js, take a look at the following resources:
+## Структура
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```text
+frontend/src/
+├── app/
+│   ├── globals.css          # токены темы, 3D-flip и keyframes
+│   ├── icon.svg             # favicon
+│   ├── layout.tsx           # метаданные, тема, script против мигания
+│   └── page.tsx             # стартовый экран / игровая сессия
+├── components/
+│   ├── game/
+│   │   ├── game-board.tsx   # адаптивная сетка
+│   │   ├── game-header.tsx  # таймер, попытки, действия
+│   │   ├── game-over-dialog.tsx
+│   │   ├── game-screen.tsx  # оркестрация партии
+│   │   ├── game-tile.tsx    # pop + flip-анимации
+│   │   ├── keyboard.tsx     # экранная клавиатура
+│   │   ├── settings-dialog.tsx
+│   │   ├── settings-panel.tsx
+│   │   └── start-screen.tsx
+│   └── ui/
+│       ├── dialog.tsx
+│       ├── icon-button.tsx
+│       ├── theme-toggle.tsx
+│       └── toasts.tsx
+├── hooks/
+│   ├── use-elapsed.ts
+│   ├── use-element-size.ts  # ResizeObserver для размера клеток
+│   ├── use-game.ts          # состояние партии и таймеры анимаций
+│   ├── use-physical-keyboard.ts
+│   └── use-toasts.ts
+├── lib/
+│   ├── constants.ts
+│   ├── dictionary.ts        # словарь русских слов 4–8 букв
+│   ├── game.ts              # evaluateGuess, подсветка клавиш
+│   ├── status-styles.ts
+│   ├── types.ts
+│   └── utils.ts
+└── providers/
+    └── theme-provider.tsx
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Замечания по словарю
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`src/lib/dictionary.ts` содержит компактный словарь распространённых
+русских существительных (более 800 слов). Буква «Ё» нормализуется в «Е»
+и при вводе, и при проверке, чтобы игрок не проигрывал из-за двух точек.
+Все принятые слова проверяются по словарю выбранной длины — это и даёт
+сообщение «Слово не найдено в словаре».

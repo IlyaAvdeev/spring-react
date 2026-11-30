@@ -35,9 +35,9 @@ services:
       - app-network
 
   # Reverse proxy для frontend и backend
-  nginx:
+  gateway:
     image: nginx:1.27-alpine
-    container_name: spring-react-nginx
+    container_name: nginx-gateway
     ports:
       - "8085:80"
       - "443:443"
